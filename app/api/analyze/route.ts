@@ -191,7 +191,8 @@ export async function POST(request: Request) {
     if (!apiKey) return NextResponse.json(fallbackAnalysis(preferences));
 
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
-    const model = process.env.GEMINI_VISION_MODEL || "gemini-2.5-flash";
+    const model =
+      process.env.GEMINI_VISION_MODEL || "gemini-3.5-flash-lite";
     const prompt = `당신은 한국 냉장고 식재료 분석 요리 도우미입니다. 사진에서 실제로 보이는 식재료만 추정하고 확실하지 않은 항목은 confidence를 낮게 주세요. 사용자의 오늘 성향은 ${JSON.stringify(preferences)}입니다. 확인한 재료로 만들 수 있는 현실적인 한국식 메뉴 3개를 추천하세요. 사진에서 확인하지 못한 고기나 해산물은 있다고 가정하지 마세요. 모든 문자열은 자연스러운 한국어로 작성하고 JSON만 반환하세요.`;
 
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -205,8 +206,12 @@ export async function POST(request: Request) {
           ],
         }],
         generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema,
+          responseFormat: {
+            text: {
+              mimeType: "application/json",
+              schema: responseSchema,
+            },
+          },
         },
       }),
       signal: AbortSignal.timeout(45_000),
