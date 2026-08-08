@@ -212,9 +212,19 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(45_000),
     });
 
-    const payload = await response.json();
+    const responseText = await response.text();
+    let payload: unknown = {};
+    try {
+      payload = JSON.parse(responseText);
+    } catch {
+      payload = {};
+    }
     if (!response.ok) {
-      console.error("Gemini image analysis failed", response.status);
+      console.error(
+        "Gemini image analysis failed",
+        response.status,
+        responseText.slice(0, 500),
+      );
       return NextResponse.json({ error: "Gemini 이미지 인식에 실패했어요. API 키와 모델 설정을 확인해주세요." }, { status: 502 });
     }
     const normalized = normalizeAnalysis(parseJson(extractGeminiText(payload)));
